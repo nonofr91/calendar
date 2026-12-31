@@ -9,12 +9,13 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON_UBUNTU_LATEST_LOW || '"ubuntu-latest-low"') }}
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      backend: ${{ steps.changes.outputs.backend }}
+      php-test-unit: ${{ steps.changes.outputs.php-test-unit }}
+      php-test-integration: ${{ steps.changes.outputs.php-test-integration }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -28,9 +29,9 @@ jobs:
           filters: .github/changes-filters.yml
 
   unit-tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON_UBUNTU_LATEST || '"ubuntu-latest"') }}
     needs: changes
-    if: needs.changes.outputs.backend != 'false'
+    if: needs.changes.outputs.php-test-unit != 'false'
     strategy:
       matrix:
         php-versions: [ '8.3', '8.4', '8.5', '8.6' ]
@@ -79,9 +80,9 @@ jobs:
         verbose: true
 
   integration-tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON_UBUNTU_LATEST || '"ubuntu-latest"') }}
     needs: changes
-    if: needs.changes.outputs.backend != 'false'
+    if: needs.changes.outputs.php-test-integration != 'false'
     strategy:
       matrix:
         php-versions: [ '8.3', '8.4', '8.5', '8.6' ]
@@ -123,7 +124,7 @@ jobs:
         run: composer run test:integration
 
   summary:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON_UBUNTU_LATEST_LOW || '"ubuntu-latest-low"') }}
     needs:
       - unit-tests
       - integration-tests
